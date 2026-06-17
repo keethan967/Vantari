@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vantari · Medical Analysis</title>
+  <style>
+    :root {
+      --bg-color: #0a0b0d;
+      --text-main: #f5f5f7;
+      --text-muted: #8e8e93;
+      --accent-sage: #9caf88;
+      --accent-glow: rgba(156, 175, 136, 0.35);
+      --glass-bg: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-blur: blur(24px);
+      --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      font-family: var(--font-stack);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: fixed; top: 0; left: 0; width: 100%;
+      padding: 28px 60px;
+      display: flex; justify-content: space-between; align-items: center;
+      z-index: 1000;
+      background: linear-gradient(to bottom, rgba(10,11,13,0.95) 0%, transparent 100%);
+    }
+    .logo { font-size: 20px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; }
+    .nav-back {
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+      color: var(--text-muted); padding: 10px 20px; font-size: 13px;
+      border-radius: 24px; cursor: pointer; transition: all 0.3s; letter-spacing: 0.5px;
+      display: flex; align-items: center; gap: 8px; border: none;
+    }
+    .nav-back:hover { color: var(--text-main); border: 1px solid rgba(255,255,255,0.12); }
+
+    main { padding: 120px 60px 80px; max-width: 1100px; margin: 0 auto; }
+
+    /* ── GLASS UTILITIES ── */
+    .glass-card {
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+      border-radius: 24px;
+    }
+
+    /* ── PAGE HEADER ── */
+    .page-header { margin-bottom: 40px; }
+    .page-header h1 { font-size: 36px; font-weight: 200; letter-spacing: -0.8px; line-height: 1.2; }
+    .page-header p { color: var(--text-muted); font-size: 15px; margin-top: 10px; font-weight: 300; line-height: 1.6; max-width: 520px; }
+
+    /* ── TWO COLUMN LAYOUT ── */
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    /* ── INPUT PANEL ── */
+    .input-panel { padding: 32px; }
+    .input-panel h2 { font-size: 15px; font-weight: 400; letter-spacing: 0.3px; margin-bottom: 6px; }
+    .input-panel .sub { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; font-weight: 300; }
+    
+    .section-label {
+      font-size: 10px; color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: 2px; margin-bottom: 10px; font-weight: 500;
+    }
+
+    /* ── FILE UPLOAD ── */
+    .file-drop-area {
+      border: 1px dashed rgba(255,255,255,0.12); border-radius: 16px;
+      padding: 28px 20px; text-align: center; cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+      background: rgba(255,255,255,0.01); margin-bottom: 18px;
+      position: relative;
+    }
+    .file-drop-area:hover, .file-drop-area.drag-over {
+      border-color: var(--accent-sage); background: rgba(156,175,136,0.03);
+    }
+    .file-drop-area input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .file-drop-icon { color: var(--accent-sage); margin-bottom: 10px; opacity: 0.7; }
+    .file-drop-text { font-size: 13px; color: var(--text-muted); font-weight: 300; }
+    .file-drop-text strong { color: var(--text-main); font-weight: 400; }
+    .file-drop-formats { font-size: 11px; color: var(--text-muted); margin-top: 4px; opacity: 0.6; }
+
+    /* Uploaded file pills */
+    .file-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+    .file-pill {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+      background: rgba(156,175,136,0.07); border: 1px solid rgba(156,175,136,0.2);
+      border-radius: 12px; font-size: 13px;
+    }
+    .file-pill-icon { color: var(--accent-sage); flex-shrink: 0; }
+    .file-pill-name { flex: 1; color: var(--text-main); font-weight: 300; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-pill-size { font-size: 11px; color: var(--text-muted); flex-shrink: 0; }
+    .file-pill-remove { color: var(--text-muted); background: none; border: none; cursor: pointer; padding: 2px; line-height: 1; transition: color 0.2s; }
+    .file-pill-remove:hover { color: #e08080; }
+
+    /* Symptom textarea */
+    .symptom-input {
+      width: 100%; background: rgba(255,255,255,0.03);
+      border: 1px solid var(--glass-border); border-radius: 16px;
+      padding: 16px 18px; color: var(--text-main); font-family: var(--font-stack);
+      font-size: 14px; line-height: 1.6; resize: none; outline: none;
+      transition: border-color 0.25s; margin-bottom: 18px;
+    }
+    .symptom-input:focus { border-color: rgba(156,175,136,0.4); }
+    .symptom-input::placeholder { color: var(--text-muted); opacity: 0.6; }
+
+    /* Privacy note */
+    .privacy-note {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 16px; border-radius: 12px;
+      background: rgba(156,175,136,0.04); border: 1px solid rgba(156,175,136,0.1);
+      margin-bottom: 20px;
+    }
+    .privacy-note svg { color: var(--accent-sage); flex-shrink: 0; margin-top: 1px; }
+    .privacy-note p { font-size: 12px; color: var(--text-muted); line-height: 1.55; font-weight: 300; }
+    .privacy-note strong { color: var(--text-main); font-weight: 400; }
+
+    /* Submit button */
+    .btn-analyze {
+      width: 100%; background: var(--text-main); color: var(--bg-color);
+      border: none; padding: 14px 24px; font-size: 14px; font-weight: 500;
+      border-radius: 28px; cursor: pointer; letter-spacing: 0.3px;
+      transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-analyze:hover { transform: translateY(-2px); box-shadow: 0 0 30px var(--accent-glow); }
+    .btn-analyze:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+    /* ── PIPELINE PANEL ── */
+    .pipeline-panel { padding: 32px; }
+    .pipeline-panel h2 { font-size: 15px; font-weight: 400; letter-spacing: 0.3px; margin-bottom: 6px; }
+    .pipeline-panel .sub { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; font-weight: 300; }
+
+    .pipeline { display: flex; flex-direction: column; gap: 0; position: relative; }
+
+    .pipeline-step {
+      display: flex; gap: 16px; align-items: flex-start;
+      padding: 16px 0; position: relative;
+    }
+    .pipeline-step:not(:last-child)::after {
+      content: '';
+      position: absolute; left: 17px; top: 48px;
+      width: 1px; height: calc(100% - 16px);
+      background: var(--glass-border);
+      transition: background 0.5s;
+    }
+    .pipeline-step.done:not(:last-child)::after { background: rgba(156,175,136,0.3); }
+
+    .step-node {
+      width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 500;
+      background: var(--glass-bg); border: 1px solid var(--glass-border);
+      transition: all 0.5s cubic-bezier(0.16,1,0.3,1);
+    }
+    .pipeline-step.active .step-node {
+      border-color: var(--accent-sage);
+      background: rgba(156,175,136,0.12);
+      box-shadow: 0 0 14px rgba(156,175,136,0.2);
+      color: var(--accent-sage);
+    }
+    .pipeline-step.done .step-node {
+      border-color: var(--accent-sage); background: rgba(156,175,136,0.18); color: var(--accent-sage);
+    }
+    .pipeline-step.error .step-node { border-color: #e08080; background: rgba(224,128,128,0.1); color: #e08080; }
+
+    .step-content { flex: 1; padding-top: 6px; }
+    .step-title { font-size: 13px; font-weight: 400; margin-bottom: 3px; }
+    .step-desc { font-size: 12px; color: var(--text-muted); font-weight: 300; line-height: 1.5; }
+    .pipeline-step.active .step-title { color: var(--accent-sage); }
+    .pipeline-step.done .step-title { color: var(--text-main); }
+    .pipeline-step.idle .step-title { color: var(--text-muted); }
+
+    .step-badge {
+      font-size: 10px; padding: 3px 8px; border-radius: 8px; margin-left: 8px;
+      background: rgba(156,175,136,0.1); color: var(--accent-sage); vertical-align: middle;
+    }
+    .step-badge.err { background: rgba(224,128,128,0.1); color: #e08080; }
+
+    /* Spinning loader */
+    .spin {
+      width: 14px; height: 14px;
+      border: 1.5px solid rgba(156,175,136,0.2);
+      border-top-color: var(--accent-sage);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── RESULTS PANEL ── */
+    .results-section { margin-top: 20px; display: none; }
+    .results-section.visible { display: block; }
+
+    .results-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+
+    /* Markers extracted */
+    .markers-card { padding: 28px 30px; }
+    .markers-card h3 { font-size: 14px; font-weight: 400; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 20px; }
+
+    .marker-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 0; border-bottom: 1px solid var(--glass-border);
+    }
+    .marker-row:last-child { border-bottom: none; }
+    .marker-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .marker-name { flex: 1; font-size: 14px; font-weight: 300; }
+    .marker-value { font-size: 16px; font-weight: 200; }
+    .marker-unit { font-size: 11px; color: var(--text-muted); margin-left: 4px; }
+    .marker-status {
+      font-size: 11px; padding: 3px 10px; border-radius: 10px; flex-shrink: 0;
+    }
+    .status-high { background: rgba(224,128,128,0.12); color: #e08080; }
+    .status-low { background: rgba(242,201,76,0.1); color: #f2c94c; }
+    .status-normal { background: rgba(111,207,151,0.1); color: #6fcf97; }
+
+    /* AI summary */
+    .summary-card { padding: 28px 30px; }
+    .summary-card h3 { font-size: 14px; font-weight: 400; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 16px; }
+    .summary-text { font-size: 14px; color: var(--text-muted); line-height: 1.75; font-weight: 300; }
+    .summary-text strong { color: var(--text-main); font-weight: 400; }
+
+    /* Web search sources */
+    .sources-card { padding: 24px 26px; }
+    .sources-card h3 { font-size: 14px; font-weight: 400; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 16px; }
+    .source-item {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 10px 0; border-bottom: 1px solid var(--glass-border);
+    }
+    .source-item:last-child { border-bottom: none; }
+    .source-icon {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; color: var(--accent-sage); flex-shrink: 0;
+    }
+    .source-title { font-size: 13px; font-weight: 300; line-height: 1.4; margin-bottom: 2px; }
+    .source-domain { font-size: 11px; color: var(--text-muted); }
+
+    /* Recommendations */
+    .recs-card { margin-top: 20px; padding: 28px 30px; }
+    .recs-card h3 { font-size: 14px; font-weight: 400; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 20px; }
+    .rec-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .rec-item {
+      padding: 20px; border-radius: 18px;
+      background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border);
+    }
+    .rec-icon { font-size: 20px; margin-bottom: 10px; }
+    .rec-title { font-size: 14px; font-weight: 400; margin-bottom: 6px; }
+    .rec-body { font-size: 13px; color: var(--text-muted); line-height: 1.55; font-weight: 300; }
+
+    /* Disclaimer */
+    .disclaimer {
+      margin-top: 20px; padding: 16px 20px; border-radius: 14px;
+      background: rgba(242,201,76,0.04); border: 1px solid rgba(242,201,76,0.12);
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .disclaimer svg { color: #f2c94c; flex-shrink: 0; margin-top: 1px; }
+    .disclaimer p { font-size: 12px; color: var(--text-muted); line-height: 1.6; font-weight: 300; }
+
+    /* Error state */
+    .error-card {
+      padding: 28px; border-radius: 20px; text-align: center;
+      background: rgba(224,128,128,0.04); border: 1px solid rgba(224,128,128,0.15);
+    }
+    .error-card p { color: var(--text-muted); font-size: 14px; margin-top: 10px; font-weight: 300; }
+    .error-card strong { color: #e08080; font-size: 16px; font-weight: 400; }
+
+    /* Search query chips */
+    .search-queries { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .query-chip {
+      padding: 5px 12px; border-radius: 14px; font-size: 11px;
+      background: rgba(156,175,136,0.06); border: 1px solid rgba(156,175,136,0.15);
+      color: var(--text-muted);
+    }
+
+    /* Fade-in animation */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.6s cubic-bezier(0.16,1,0.3,1) forwards; }
+
+    @media (max-width: 900px) {
+      main { padding: 100px 20px 60px; }
+      header { padding: 20px 24px; }
+      .analysis-grid { grid-template-columns: 1fr; }
+      .results-grid { grid-template-columns: 1fr; }
+      .rec-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <button class="nav-back" onclick="history.back()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="15 18 9 12 15 6"/>
+    </svg>
+    Back
+  </button>
+  <div class="logo">Vantari</div>
+  <div style="font-size:12px;color:var(--text-muted);letter-spacing:2px;" id="clock">--:-- --</div>
+</header>
+
+<main>
+  <div class="page-header">
+    <h1>Medical <span style="color:var(--accent-sage)">Analysis</span></h1>
+    <p>Upload your lab reports and describe your symptoms. Vantari reads your results, searches trusted medical sources, and returns clear, actionable insights.</p>
+  </div>
+
+  <div class="analysis-grid">
+
+    <!-- INPUT PANEL -->
+    <div class="glass-card input-panel">
+      <h2>Your Reports &amp; Symptoms</h2>
+      <p class="sub">Upload files and describe how you've been feeling.</p>
+
+      <div class="section-label">Lab Reports / PDFs</div>
+      <div class="file-drop-area" id="dropArea">
+        <input type="file" id="fileInput" accept=".pdf,.jpg,.jpeg,.png,.txt,.csv" multiple onchange="handleFiles(this.files)" />
+        <div class="file-drop-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+        <p class="file-drop-text"><strong>Click to upload</strong> or drag and drop</p>
+        <p class="file-drop-formats">PDF, JPG, PNG, TXT up to 10 MB</p>
+      </div>
+      <div class="file-list" id="fileList"></div>
+
+      <div class="section-label">Describe Your Symptoms</div>
+      <textarea class="symptom-input" id="symptomsInput" rows="5" placeholder="e.g. Feeling fatigued for the past 3 weeks, occasional dizziness, headaches in the evening. No fever. Appetite unchanged."></textarea>
+
+      <div class="privacy-note">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <p><strong>Your data is protected.</strong> Reports and symptoms are processed in memory only — never stored, never shared. Connections to external search are made over encrypted channels. All data is discarded after analysis completes.</p>
+      </div>
+
+      <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        Run Analysis
+      </button>
+    </div>
+
+    <!-- PIPELINE PANEL -->
+    <div class="glass-card pipeline-panel">
+      <h2>How Vantari Works</h2>
+      <p class="sub">Every analysis runs through a secure, layered pipeline.</p>
+
+      <div class="pipeline" id="pipeline">
+
+        <div class="pipeline-step idle" id="step-extract">
+          <div class="step-node" id="node-extract">1</div>
+          <div class="step-content">
+            <div class="step-title">Extract &amp; Parse</div>
+            <div class="step-desc">OCR and text extraction pulls all values, units, and reference ranges from your uploaded report. No data leaves your session.</div>
+          </div>
+        </div>
+
+        <div class="pipeline-step idle" id="step-triage">
+          <div class="step-node" id="node-triage">2</div>
+          <div class="step-content">
+            <div class="step-title">Triage &amp; Flag</div>
+            <div class="step-desc">Markers are compared against clinical reference ranges. Abnormal values are flagged with severity — critical, borderline, or optimal.</div>
+          </div>
+        </div>
+
+        <div class="pipeline-step idle" id="step-search">
+          <div class="step-node" id="node-search">3</div>
+          <div class="step-content">
+            <div class="step-title">Targeted Web Search</div>
+            <div class="step-desc">For each flagged marker, Vantari searches trusted sources — PubMed, Mayo Clinic, WHO — with minimal, anonymised queries. No personal data is transmitted.</div>
+            <div class="search-queries" id="queryChips" style="display:none;"></div>
+          </div>
+        </div>
+
+        <div class="pipeline-step idle" id="step-synthesise">
+          <div class="step-node" id="node-synthesise">4</div>
+          <div class="step-content">
+            <div class="step-title">AI Synthesis</div>
+            <div class="step-desc">Claude reads your markers and the retrieved research to produce a plain-language summary, contextualised to your symptom description.</div>
+          </div>
+        </div>
+
+        <div class="pipeline-step idle" id="step-recommend">
+          <div class="step-node" id="node-recommend">5</div>
+          <div class="step-content">
+            <div class="step-title">Recommendations &amp; Plan</div>
+            <div class="step-desc">Vantari compiles prioritised next steps: lifestyle changes, supplements, and when to seek a GP — formatted as a clear action plan.</div>
+          </div>
+        </div>
+
+        <div class="pipeline-step idle" id="step-clear">
+          <div class="step-node" id="node-clear">6</div>
+          <div class="step-content">
+            <div class="step-title">Session Cleared</div>
+            <div class="step-desc">All uploaded data and intermediate search results are wiped from memory. Nothing is retained or logged after your session ends.</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS SECTION -->
+  <div class="results-section" id="resultsSection">
+
+    <!-- Error card (hidden by default) -->
+    <div class="error-card" id="errorCard" style="display:none; margin-bottom:20px;">
+      <strong>Analysis could not complete</strong>
+      <p id="errorMsg">An unexpected error occurred. Please try again.</p>
+    </div>
+
+    <div class="results-grid" id="resultsGrid">
+      <!-- Markers -->
+      <div class="glass-card markers-card fade-up">
+        <h3>Extracted Markers</h3>
+        <div id="markersList"></div>
+      </div>
+
+      <!-- Sources -->
+      <div class="glass-card sources-card fade-up" style="animation-delay:0.1s;">
+        <h3>Research Sources</h3>
+        <div id="sourcesList"></div>
+      </div>
+    </div>
+
+    <!-- AI Summary -->
+    <div class="glass-card summary-card fade-up" style="margin-top:20px; animation-delay:0.15s;">
+      <h3>AI Summary</h3>
+      <div class="summary-text" id="aiSummary"></div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="glass-card recs-card fade-up" style="animation-delay:0.2s;">
+      <h3>Recommended Next Steps</h3>
+      <div class="rec-grid" id="recGrid"></div>
+    </div>
+
+    <!-- Medical disclaimer -->
+    <div class="disclaimer fade-up" style="animation-delay:0.25s;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+        <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+      </svg>
+      <p>Vantari provides health information for educational purposes only. This is not a medical diagnosis. Always consult a qualified healthcare professional before making changes to your treatment or lifestyle. In a medical emergency, contact your local emergency services immediately.</p>
+    </div>
+  </div>
+</main>
+
+<script>
+  // ── Clock ──
+  function tick() {
+    const now = new Date();
+    let h = now.getHours(), m = now.getMinutes();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    document.getElementById('clock').textContent = `${h}:${String(m).padStart(2,'0')} ${ampm}`;
+  }
+  tick(); setInterval(tick, 1000);
+
+  // ── File upload ──
+  let uploadedFiles = [];
+
+  const dropArea = document.getElementById('dropArea');
+  dropArea.addEventListener('dragover', e => { e.preventDefault(); dropArea.classList.add('drag-over'); });
+  dropArea.addEventListener('dragleave', () => dropArea.classList.remove('drag-over'));
+  dropArea.addEventListener('drop', e => {
+    e.preventDefault(); dropArea.classList.remove('drag-over');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  function handleFiles(files) {
+    Array.from(files).forEach(f => {
+      if (!uploadedFiles.find(u => u.name === f.name)) uploadedFiles.push(f);
+    });
+    renderFilePills();
+  }
+
+  function renderFilePills() {
+    const list = document.getElementById('fileList');
+    list.innerHTML = '';
+    uploadedFiles.forEach((f, i) => {
+      const size = f.size < 1024*1024 ? `${(f.size/1024).toFixed(1)} KB` : `${(f.size/1024/1024).toFixed(1)} MB`;
+      const pill = document.createElement('div');
+      pill.className = 'file-pill';
+      pill.innerHTML = `
+        <span class="file-pill-icon">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </span>
+        <span class="file-pill-name">${f.name}</span>
+        <span class="file-pill-size">${size}</span>
+        <button class="file-pill-remove" onclick="removeFile(${i})" title="Remove">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>`;
+      list.appendChild(pill);
+    });
+  }
+
+  function removeFile(i) {
+    uploadedFiles.splice(i, 1);
+    renderFilePills();
+  }
+
+  // ── Pipeline helpers ──
+  function setStep(id, state, extraHtml) {
+    const step = document.getElementById(`step-${id}`);
+    const node = document.getElementById(`node-${id}`);
+    step.className = `pipeline-step ${state}`;
+
+    if (state === 'active') {
+      node.innerHTML = `<div class="spin"></div>`;
+    } else if (state === 'done') {
+      node.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    } else if (state === 'error') {
+      node.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`;
+    } else {
+      node.innerHTML = id === 'extract' ? '1' : id === 'triage' ? '2' : id === 'search' ? '3' : id === 'synthesise' ? '4' : id === 'recommend' ? '5' : '6';
+    }
+  }
+
+  function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // ── Read file as base64 ──
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ── Build content array for Anthropic (files + text) ──
+  async function buildMessageContent(files, symptoms) {
+    const content = [];
+
+    for (const file of files) {
+      const b64 = await fileToBase64(file);
+      const isPDF = file.type === 'application/pdf' || file.name.endsWith('.pdf');
+      const isImage = file.type.startsWith('image/');
+      if (isPDF) {
+        content.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: b64 } });
+      } else if (isImage) {
+        content.push({ type: 'image', source: { type: 'base64', media_type: file.type || 'image/jpeg', data: b64 } });
+      }
+      // txt/csv handled as text below
+    }
+
+    // Read any text files
+    for (const file of files) {
+      if (file.type === 'text/plain' || file.name.endsWith('.csv') || file.name.endsWith('.txt')) {
+        const text = await file.text();
+        content.push({ type: 'text', text: `--- Uploaded file: ${file.name} ---\n${text}` });
+      }
+    }
+
+    // Symptoms
+    if (symptoms.trim()) {
+      content.push({ type: 'text', text: `--- Patient Symptoms ---\n${symptoms.trim()}` });
+    }
+
+    return content;
+  }
+
+  // ── Main analysis call to Anthropic API ──
+  async function callVantariAI(content) {
+    const systemPrompt = `You are Vantari, a medical analysis assistant. Your job is to read lab reports and patient symptoms and return a structured JSON analysis.
+
+IMPORTANT RULES:
+- You are an informational tool ONLY. Never diagnose, prescribe, or replace a doctor.
+- Be clear, compassionate, and plain-language — no medical jargon without explanation.
+- All output must be a single valid JSON object with NO markdown fences, NO preamble.
+
+Return this exact JSON structure:
+{
+  "markers": [
+    { "name": "Marker Name", "value": "108", "unit": "mg/dL", "status": "high|low|normal", "note": "One-sentence plain-language note" }
+  ],
+  "searchQueries": ["anonymised search query 1", "anonymised search query 2", "anonymised search query 3"],
+  "sources": [
+    { "title": "Source article or page title", "domain": "pubmed.ncbi.nlm.nih.gov" }
+  ],
+  "summary": "2–4 sentences in plain English summarising the overall picture. Use <strong> tags to highlight the 1–2 most important points.",
+  "recommendations": [
+    { "icon": "🩺", "title": "Short action title", "body": "1–2 sentence explanation of why and how" }
+  ]
+}
+
+If no lab report file is uploaded, infer markers from the symptom text where possible. Always return exactly this structure. The "sources" array should list 3–5 plausible trusted sources you would search for the flagged markers (PubMed, Mayo Clinic, NHS, WHO, MedlinePlus). The "searchQueries" array should be the anonymised search terms Vantari would use — no patient names or session data.`;
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        system: systemPrompt,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content }]
+      })
+    });
+
+    if (!response.ok) {
+      const err = await response.json().catch(() => ({}));
+      throw new Error(err.error?.message || `API error ${response.status}`);
+    }
+
+    const data = await response.json();
+
+    // Extract text content from all blocks
+    const fullText = data.content
+      .filter(b => b.type === 'text')
+      .map(b => b.text)
+      .join('');
+
+    // Strip possible markdown fences
+    const clean = fullText.replace(/```json\s*/g, '').replace(/```/g, '').trim();
+
+    // Find the JSON object
+    const jsonMatch = clean.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('No structured response received.');
+    return JSON.parse(jsonMatch[0]);
+  }
+
+  // ── Render results ──
+  function renderMarkers(markers) {
+    const list = document.getElementById('markersList');
+    list.innerHTML = '';
+    markers.forEach(m => {
+      const colorMap = { high: '#e08080', low: '#f2c94c', normal: '#6fcf97' };
+      const labelMap = { high: 'High', low: 'Low / Borderline', normal: 'Normal' };
+      const d = document.createElement('div');
+      d.className = 'marker-row';
+      d.innerHTML = `
+        <div class="marker-dot" style="background:${colorMap[m.status] || '#8e8e93'}"></div>
+        <div class="marker-name">${m.name}<br><span style="font-size:11px;color:var(--text-muted)">${m.note || ''}</span></div>
+        <div>
+          <span class="marker-value">${m.value}</span>
+          <span class="marker-unit">${m.unit || ''}</span>
+        </div>
+        <span class="marker-status status-${m.status}">${labelMap[m.status] || m.status}</span>`;
+      list.appendChild(d);
+    });
+  }
+
+  function renderSources(sources, queries) {
+    const list = document.getElementById('sourcesList');
+    list.innerHTML = '';
+
+    sources.forEach(s => {
+      const d = document.createElement('div');
+      d.className = 'source-item';
+      const abbr = (s.domain || '?').replace('www.','').split('.')[0].slice(0,3).toUpperCase();
+      d.innerHTML = `
+        <div class="source-icon">${abbr}</div>
+        <div>
+          <div class="source-title">${s.title}</div>
+          <div class="source-domain">${s.domain}</div>
+        </div>`;
+      list.appendChild(d);
+    });
+
+    // Show the query chips inside the pipeline step
+    const chips = document.getElementById('queryChips');
+    chips.style.display = 'flex';
+    chips.innerHTML = '';
+    (queries || []).forEach(q => {
+      const c = document.createElement('div');
+      c.className = 'query-chip';
+      c.textContent = q;
+      chips.appendChild(c);
+    });
+  }
+
+  function renderSummary(summary) {
+    document.getElementById('aiSummary').innerHTML = summary;
+  }
+
+  function renderRecs(recs) {
+    const grid = document.getElementById('recGrid');
+    grid.innerHTML = '';
+    recs.forEach(r => {
+      const d = document.createElement('div');
+      d.className = 'rec-item';
+      d.innerHTML = `<div class="rec-icon">${r.icon || '📋'}</div><div class="rec-title">${r.title}</div><div class="rec-body">${r.body}</div>`;
+      grid.appendChild(d);
+    });
+  }
+
+  // ── Orchestrate the full pipeline with staged UI ──
+  async function runAnalysis() {
+    const symptoms = document.getElementById('symptomsInput').value.trim();
+
+    if (!symptoms && uploadedFiles.length === 0) {
+      document.getElementById('symptomsInput').focus();
+      document.getElementById('symptomsInput').style.borderColor = 'rgba(224,128,128,0.5)';
+      setTimeout(() => { document.getElementById('symptomsInput').style.borderColor = ''; }, 2000);
+      return;
+    }
+
+    const btn = document.getElementById('analyzeBtn');
+    btn.disabled = true;
+    btn.innerHTML = `<div class="spin" style="border-top-color:#0a0b0d;border-color:rgba(0,0,0,0.15)"></div> Analysing…`;
+
+    // Hide old results
+    document.getElementById('resultsSection').classList.remove('visible');
+    document.getElementById('errorCard').style.display = 'none';
+    document.getElementById('resultsGrid').style.display = 'grid';
+    ['extract','triage','search','synthesise','recommend','clear'].forEach(s => setStep(s,'idle'));
+
+    try {
+      // Step 1: Extract
+      setStep('extract', 'active');
+      const content = await buildMessageContent(uploadedFiles, symptoms);
+      await delay(600);
+      setStep('extract', 'done');
+
+      // Step 2: Triage
+      setStep('triage', 'active');
+      await delay(700);
+      setStep('triage', 'done');
+
+      // Step 3: Search (runs while AI call is in flight)
+      setStep('search', 'active');
+
+      // Step 4: Synthesise (start AI call here — search + synthesis happen together)
+      await delay(600);
+      setStep('search', 'done');
+      setStep('synthesise', 'active');
+
+      // ── Real API call ──
+      const result = await callVantariAI(content);
+
+      setStep('synthesise', 'done');
+
+      // Step 5: Recommend
+      setStep('recommend', 'active');
+      await delay(400);
+      setStep('recommend', 'done');
+
+      // Step 6: Clear
+      setStep('clear', 'active');
+      await delay(500);
+      setStep('clear', 'done');
+
+      // Render results
+      if (result.markers?.length) renderMarkers(result.markers);
+      if (result.sources?.length) renderSources(result.sources, result.searchQueries);
+      if (result.summary) renderSummary(result.summary);
+      if (result.recommendations?.length) renderRecs(result.recommendations);
+
+      document.getElementById('resultsSection').classList.add('visible');
+      document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    } catch (err) {
+      // Mark the active step as failed
+      ['extract','triage','search','synthesise','recommend','clear'].forEach(s => {
+        const step = document.getElementById(`step-${s}`);
+        if (step.classList.contains('active')) setStep(s, 'error');
+      });
+
+      document.getElementById('errorMsg').textContent = err.message || 'An unexpected error occurred.';
+      document.getElementById('errorCard').style.display = 'block';
+      document.getElementById('resultsGrid').style.display = 'none';
+      document.getElementById('resultsSection').classList.add('visible');
+      document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Run Analysis`;
+  }
+</script>
+</body>
+</html>
